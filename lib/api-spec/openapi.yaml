@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Data Redundancy Removal System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: entries
+    description: Data entry operations
+  - name: logs
+    description: Validation log operations
+  - name: stats
+    description: Dashboard statistics
 paths:
   /healthz:
     get:
@@ -24,6 +30,281 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /entries:
+    get:
+      operationId: listEntries
+      tags: [entries]
+      summary: List all data entries
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [unique, redundant, false_positive]
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntryListResponse"
+
+    post:
+      operationId: submitEntry
+      tags: [entries]
+      summary: Submit a new data entry
+      description: Validates the entry against existing data. If unique, it is saved. If redundant, it is rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntryInput"
+      responses:
+        "201":
+          description: Entry accepted and stored as unique
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntrySubmitResult"
+        "409":
+          description: Entry rejected as redundant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntrySubmitResult"
+
+  /entries/validate:
+    post:
+      operationId: validateEntry
+      tags: [entries]
+      summary: Validate data without saving
+      description: Check if a data entry is redundant without committing it to the database
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntryInput"
+      responses:
+        "200":
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationResult"
+
+  /entries/{id}:
+    get:
+      operationId: getEntry
+      tags: [entries]
+      summary: Get a data entry by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Entry details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entry"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteEntry
+      tags: [entries]
+      summary: Delete a data entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /entries/{id}/classify:
+    patch:
+      operationId: classifyEntry
+      tags: [entries]
+      summary: Override the classification of an entry
+      description: Mark an entry as false_positive or restore it as unique
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassifyInput"
+      responses:
+        "200":
+          description: Entry reclassified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Entry"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /entries/{id}/matches:
+    get:
+      operationId: getEntryMatches
+      tags: [entries]
+      summary: Get similar entries that matched this entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Matching entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Entry"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /validation-logs:
+    get:
+      operationId: listValidationLogs
+      tags: [logs]
+      summary: List validation logs
+      parameters:
+        - name: entryId
+          in: query
+          schema:
+            type: integer
+        - name: action
+          in: query
+          schema:
+            type: string
+            enum: [accepted, rejected, reclassified]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Validation logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationLog"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: System statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
+  /stats/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [stats]
+      summary: Get recent validation activity
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ValidationLog"
+
+  /stats/category-breakdown:
+    get:
+      operationId: getCategoryBreakdown
+      tags: [stats]
+      summary: Get entry counts grouped by category and status
+      responses:
+        "200":
+          description: Category breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryCount"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +315,165 @@ components:
       required:
         - status
 
+    Entry:
+      type: object
+      required: [id, content, contentHash, category, source, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        content:
+          type: string
+        contentHash:
+          type: string
+        category:
+          type: string
+        source:
+          type: string
+        status:
+          type: string
+          enum: [unique, redundant, false_positive]
+        similarityScore:
+          type: ["number", "null"]
+        matchedEntryId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    EntryInput:
+      type: object
+      required: [content, category, source]
+      properties:
+        content:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        source:
+          type: string
+          minLength: 1
+
+    ClassifyInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [unique, false_positive]
+        reason:
+          type: string
+
+    EntryListResponse:
+      type: object
+      required: [entries, total]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/Entry"
+        total:
+          type: integer
+
+    EntrySubmitResult:
+      type: object
+      required: [accepted, entry, validation]
+      properties:
+        accepted:
+          type: boolean
+        entry:
+          $ref: "#/components/schemas/Entry"
+        validation:
+          $ref: "#/components/schemas/ValidationResult"
+
+    ValidationResult:
+      type: object
+      required: [isRedundant, classification, similarityScore]
+      properties:
+        isRedundant:
+          type: boolean
+        classification:
+          type: string
+          enum: [unique, redundant, false_positive]
+        similarityScore:
+          type: number
+        matchedEntry:
+          oneOf:
+            - $ref: "#/components/schemas/Entry"
+            - type: "null"
+        details:
+          type: string
+
+    ValidationLog:
+      type: object
+      required: [id, entryId, action, similarityScore, createdAt]
+      properties:
+        id:
+          type: integer
+        entryId:
+          type: integer
+        matchedEntryId:
+          type: ["integer", "null"]
+        action:
+          type: string
+          enum: [accepted, rejected, reclassified]
+        similarityScore:
+          type: number
+        reason:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    Stats:
+      type: object
+      required: [totalEntries, uniqueEntries, redundantEntries, falsePositives, redundancyRate, totalValidations, entriesLast24h]
+      properties:
+        totalEntries:
+          type: integer
+        uniqueEntries:
+          type: integer
+        redundantEntries:
+          type: integer
+        falsePositives:
+          type: integer
+        redundancyRate:
+          type: number
+        totalValidations:
+          type: integer
+        entriesLast24h:
+          type: integer
+
+    CategoryCount:
+      type: object
+      required: [category, unique, redundant, false_positive, total]
+      properties:
+        category:
+          type: string
+        unique:
+          type: integer
+        redundant:
+          type: integer
+        false_positive:
+          type: integer
+        total:
+          type: integer
+
+    SuccessResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
