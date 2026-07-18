@@ -18,7 +18,7 @@ export function Sidebar() {
       <div className="p-6">
         <Link href="/" className="flex items-center gap-2 font-bold tracking-tight text-sidebar-primary">
           <ShieldCheck className="h-6 w-6 text-sidebar-primary" />
-          <span className="uppercase tracking-widest text-sm">Gatekeeper</span>
+          <span className="uppercase tracking-widest text-sm">Cloudspace</span>
         </Link>
       </div>
       

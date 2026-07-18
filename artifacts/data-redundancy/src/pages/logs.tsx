@@ -20,7 +20,7 @@ export default function Logs() {
             <Activity className="h-8 w-8 text-primary" />
             Validation Logs
           </h1>
-          <p className="text-muted-foreground mt-1 font-mono text-sm">Audit trail of all data gatekeeper decisions</p>
+          <p className="text-muted-foreground mt-1 font-mono text-sm">Audit trail of all data cloudspace decisions</p>
         </div>
 
         <div className="flex-1 overflow-hidden flex flex-col rounded-md border shadow-sm bg-card">

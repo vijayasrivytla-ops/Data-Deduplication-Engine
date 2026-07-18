@@ -88,7 +88,7 @@ export default function SubmitData() {
           <div className="space-y-6">
             <div>
               <h1 className="text-3xl font-bold tracking-tight text-foreground">Submit Data</h1>
-              <p className="text-muted-foreground mt-1 font-mono text-sm">Add new records to the gatekeeper system</p>
+              <p className="text-muted-foreground mt-1 font-mono text-sm">Add new records to the cloudspace system</p>
             </div>
 
             <Card className="bg-card shadow-lg border-border">
